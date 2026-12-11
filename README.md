@@ -2,7 +2,7 @@
 
 **Self-hosted, cookie-free web analytics in a single PHP & SQLite file.**
 
-**Live Promo & UI Preview:** [webzing.github.io/Webbytics](https://webzing.github.io/Webbytics/)
+**Live UI Preview:** [webzing.github.io/Webbytics](https://webzing.github.io/Webbytics/)
 
 Webbytics is a lightweight, privacy-first alternative to Google Analytics. No Composer, no Node.js, no Docker, and no cookie banners required.
 
