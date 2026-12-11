@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Webbytics — Single-File PHP &amp; SQLite Privacy Analytics</title>
+<meta name="description" content="A lightweight, cookie-free alternative to Google Analytics in a single PHP & SQLite file. Privacy-first, zero dependencies, Light Swiss UI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F5F0;
+    --surface: #FFFFFF;
+    --ink: #111111;
+    --muted: #5F5E59;
+    --line: #DFDDD6;
+    --accent: #E1251B;
+    --green: #15803D;
+    --sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body { font-family: var(--sans); background: var(--bg); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+  /* Nav */
+  nav { border-bottom: 2px solid var(--ink); padding: 18px 0; background: var(--bg); position: sticky; top: 0; z-index: 50; }
+  .nav-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -0.03em; text-decoration: none; color: var(--ink); }
+  .dot { width: 11px; height: 11px; background: var(--accent); display: inline-block; }
+  .nav-links { display: flex; align-items: center; gap: 24px; font-size: 14px; font-weight: 500; }
+  .nav-links a:not(.btn) { color: var(--ink); text-decoration: none; }
+  .nav-links a:not(.btn):hover { color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; text-decoration: none; border: 1px solid var(--ink); cursor: pointer; transition: background 0.15s, color 0.15s; }
+  .btn-primary { background: var(--ink); color: #FFF; }
+  .btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn-outline { background: var(--surface); color: var(--ink); }
+  .btn-outline:hover { background: var(--ink); color: #FFF; }
+
+  /* Hero */
+  .hero { padding: 72px 0 56px; border-bottom: 1px solid var(--line); }
+  .eyebrow { font-family: var(--mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--accent); font-weight: 500; margin-bottom: 16px; }
+  h1 { font-size: clamp(36px, 5.5vw, 62px); line-height: 1.04; letter-spacing: -0.035em; font-weight: 700; max-width: 820px; margin-bottom: 22px; }
+  .lead { font-size: clamp(17px, 2vw, 20px); color: var(--muted); max-width: 640px; margin-bottom: 32px; }
+  .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 36px; }
+  .specs-strip { display: flex; flex-wrap: wrap; gap: 24px; font-family: var(--mono); font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 20px; }
+  .specs-strip strong { color: var(--ink); font-weight: 500; }
+
+  /* Interactive Demo Window */
+  .demo-section { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 24px; }
+  .section-label { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 6px; }
+  h2 { font-size: 28px; letter-spacing: -0.025em; font-weight: 700; }
+
+  .demo-frame { background: var(--surface); border: 2px solid var(--ink); }
+  .demo-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line); background: #FAF9F6; }
+  .demo-title { font-family: var(--mono); font-size: 12px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .demo-tabs { display: inline-flex; border: 1px solid var(--ink); background: #FFF; }
+  .demo-tabs button { font-family: var(--mono); font-size: 11px; padding: 5px 11px; border: none; border-right: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+  .demo-tabs button:last-child { border-right: none; }
+  .demo-tabs button.active { background: var(--ink); color: #FFF; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--line); }
+  .kpi { padding: 18px 20px; border-right: 1px solid var(--line); }
+  .kpi:last-child { border-right: none; }
+  .kpi-l { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 700; margin-bottom: 6px; }
+  .kpi-v { font-family: var(--mono); font-size: 28px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .kpi-d { font-family: var(--mono); font-size: 11px; color: var(--green); margin-top: 4px; }
+
+  .demo-chart-area { padding: 20px; position: relative; border-bottom: 1px solid var(--line); }
+  .demo-tooltip { position: absolute; pointer-events: none; background: var(--ink); color: #FFF; font-family: var(--mono); font-size: 11px; padding: 5px 9px; display: none; white-space: nowrap; }
+  .demo-tables { display: grid; grid-template-columns: 1fr 1fr; }
+  .demo-col { padding: 16px 20px; border-right: 1px solid var(--line); }
+  .demo-col:last-child { border-right: none; }
+  .demo-col h4 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin-bottom: 12px; }
+  .demo-row { display: flex; justify-content: space-between; font-size: 13px; padding: 7px 0; border-bottom: 1px solid var(--line); font-family: var(--mono); }
+  .demo-row:last-child { border-bottom: none; }
+
+  /* Feature Grid */
+  .features { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--ink); background: var(--surface); }
+  .feat { padding: 28px 24px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .feat:nth-child(3n) { border-right: none; }
+  .feat:nth-last-child(-n+3) { border-bottom: none; }
+  .feat-num { font-family: var(--mono); font-size: 12px; color: var(--accent); margin-bottom: 12px; font-weight: 500; }
+  .feat h3 { font-size: 18px; letter-spacing: -0.02em; margin-bottom: 8px; }
+  .feat p { font-size: 14px; color: var(--muted); }
+
+  /* Setup */
+  .setup { padding: 56px 0; border-bottom: 1px solid var(--line); }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+  .step { background: var(--surface); border: 1px solid var(--ink); padding: 24px; min-width: 0; }
+  .step-num { font-family: var(--mono); font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); margin-bottom: 10px; }
+  .step h3 { font-size: 17px; margin-bottom: 8px; }
+  .step p { font-size: 14px; color: var(--muted); margin-bottom: 14px; }
+  pre { background: var(--bg); border: 1px solid var(--line); padding: 12px; font-family: var(--mono); font-size: 12px; max-width: 100%; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+
+  /* Footer */
+  footer { padding: 36px 0; font-size: 13px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+  footer a { color: var(--ink); text-decoration: none; font-weight: 500; }
+  footer a:hover { color: var(--accent); }
+
+  @media (max-width: 860px) {
+    .kpi-row { grid-template-columns: 1fr 1fr; }
+    .kpi:nth-child(2) { border-right: none; }
+    .kpi:nth-child(1), .kpi:nth-child(2) { border-bottom: 1px solid var(--line); }
+    .grid-3, .steps, .demo-tables { grid-template-columns: 1fr; }
+    .feat { border-right: none; border-bottom: 1px solid var(--line) !important; }
+    .feat:last-child { border-bottom: none !important; }
+    .demo-col { border-right: none; border-bottom: 1px solid var(--line); }
+    .demo-col:last-child { border-bottom: none; }
+  }
+  @media (max-width: 560px) {
+    .nav-links a:not(.btn) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap nav-inner">
+    <a href="#" class="brand"><span class="dot"></span> WEBBYTICS</a>
+    <div class="nav-links">
+      <a href="#demo">Live Preview</a>
+      <a href="#features">Features</a>
+      <a href="#setup">Setup</a>
+      <a href="webbytics.php" download class="btn btn-primary">Download .PHP</a>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="eyebrow">Open-Source · Single-File PHP 8.1+ &amp; SQLite</div>
+    <h1>Privacy-first web analytics in one PHP file.</h1>
+    <p class="lead">A minimalist, cookie-free alternative to Google Analytics. Drop <code>webbytics.php</code> onto any PHP host, add one script tag, and get fast, GDPR-ready traffic insights with zero bloat.</p>
+    <div class="hero-actions">
+      <a href="webbytics.php" download class="btn btn-primary">Download webbytics.php</a>
+      <a href="#demo" class="btn btn-outline">Explore Interactive UI</a>
+    </div>
+    <div class="specs-strip">
+      <span><strong>0</strong> Cookies</span>
+      <span><strong>1</strong> PHP File</span>
+      <span><strong>&lt; 1.5 KB</strong> Tracker JS</span>
+      <span><strong>SQLite WAL</strong> Auto-Init</span>
+      <span><strong>Apache 2.0</strong> License</span>
+    </div>
+  </section>
+
+  <section id="demo" class="demo-section">
+    <div class="section-head">
+      <div>
+        <div class="section-label">Interactive Preview</div>
+        <h2>Light Swiss Dashboard</h2>
+      </div>
+      <div class="demo-tabs">
+        <button id="btn7d" class="active" onclick="setDemoRange('7d')">7 Days</button>
+        <button id="btn30d" onclick="setDemoRange('30d')">30 Days</button>
+      </div>
+    </div>
+
+    <div class="demo-frame">
+      <div class="demo-bar">
+        <div class="demo-title"><span class="dot" style="width:8px;height:8px;"></span> site: indieblog.dev</div>
+        <div style="font-family:var(--mono);font-size:11px;color:var(--muted);">Hover chart points to inspect daily counts</div>
+      </div>
+
+      <div class="kpi-row">
+        <div class="kpi"><div class="kpi-l">Pageviews</div><div class="kpi-v" id="d-pv">14,820</div><div class="kpi-d">+18.4% vs prev</div></div>
+        <div class="kpi"><div class="kpi-l">Unique Visitors</div><div class="kpi-v" id="d-uv">9,310</div><div class="kpi-d">+12.1% vs prev</div></div>
+        <div class="kpi"><div class="kpi-l">Views / Visitor</div><div class="kpi-v" id="d-avg">1.59</div><div class="kpi-d" style="color:var(--muted)">Daily rotating salt</div></div>
+        <div class="kpi"><div class="kpi-l">Top Device</div><div class="kpi-v" style="font-size:22px;padding-top:4px;">Desktop</div><div class="kpi-d" style="color:var(--muted)">64% of traffic</div></div>
+      </div>
+
+      <div class="demo-chart-area">
+        <div id="demoTip" class="demo-tooltip"></div>
+        <svg id="demoChart" viewBox="0 0 1000 190" style="width:100%;height:190px;display:block;overflow:visible;" preserveAspectRatio="none"></svg>
+      </div>
+
+      <div class="demo-tables">
+        <div class="demo-col">
+          <h4>Top Pages</h4>
+          <div class="demo-row"><span>/</span><span>5,412</span></div>
+          <div class="demo-row"><span>/blog/single-file-php</span><span>3,108</span></div>
+          <div class="demo-row"><span>/projects</span><span>1,940</span></div>
+        </div>
+        <div class="demo-col">
+          <h4>Top Referrers</h4>
+          <div class="demo-row"><span>Direct</span><span>6,210</span></div>
+          <div class="demo-row"><span>news.ycombinator.com</span><span>2,845</span></div>
+          <div class="demo-row"><span>github.com</span><span>1,720</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <div class="section-head">
+      <div>
+        <div class="section-label">Architecture</div>
+        <h2>Built for speed, clarity, and privacy.</h2>
+      </div>
+    </div>
+
+    <div class="grid-3">
+      <div class="feat">
+        <div class="feat-num">01 / PRIVACY</div>
+        <h3>Daily Rotating Salt</h3>
+        <p>Unique visitors are counted via a daily SHA-256 hash of IP, User-Agent, Site ID, and a salt that auto-deletes after 24 hours. Zero cookies, zero cross-day tracking.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-num">02 / ZERO BLOAT</div>
+        <h3>1 File, 0 Dependencies</h3>
+        <p>No Composer, no Node.js, no Docker. Upload <code>webbytics.php</code> to any shared host or VPS running PHP 8.1+ with PDO_SQLite and it initializes itself.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-num">03 / TRACKER</div>
+        <h3>&lt; 1.5 KB Non-Blocking JS</h3>
+        <p>Uses <code>navigator.sendBeacon()</code> with <code>text/plain</code> to avoid CORS preflights, supports SPA <code>pushState</code> routing, and includes a 1×1 GIF pixel fallback.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-num">04 / MULTI-SITE</div>
+        <h3>Track All Your Projects</h3>
+        <p>Monitor multiple static sites, blogs, or apps from one dashboard using the <code>data-site</code> attribute, with optional <code>ALLOWED_SITES</code> domain locking.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-num">05 / STORAGE</div>
+        <h3>SQLite WAL + Auto-Retention</h3>
+        <p>Configured with Write-Ahead Logging for concurrent writes. Automatically aggregates hits older than 90 days into <code>daily_summary</code> to keep your DB tiny.</p>
+      </div>
+      <div class="feat">
+        <div class="feat-num">06 / PORTABLE</div>
+        <h3>Clean CSV Export</h3>
+        <p>Your data belongs to you. Export filtered traffic logs as CSV anytime, and filter out bots and ad query strings (<code>utm_*</code>, <code>fbclid</code>) automatically.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="setup" class="setup">
+    <div class="section-label">2-Minute Deployment</div>
+    <h2>How to self-host Webbytics</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">Step 01</div>
+        <h3>Configure Password</h3>
+        <p>Generate a password hash and paste it into <code>ADMIN_PASSWORD_HASH</code> at the top of <code>webbytics.php</code>.</p>
+        <pre>php -r "echo password_hash('your-pass', PASSWORD_DEFAULT);"</pre>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 02</div>
+        <h3>Upload Single File</h3>
+        <p>Upload <code>webbytics.php</code> to your server (e.g. <code>stats.yourdomain.com/webbytics.php</code>). SQLite tables auto-create on first hit.</p>
+        <pre># Optional: move DB_PATH outside public_html
+const DB_PATH = __DIR__ . '/../data/stats.sqlite';</pre>
+      </div>
+      <div class="step">
+        <div class="step-num">Step 03</div>
+        <h3>Add 1 Script Tag</h3>
+        <p>Paste the lightweight snippet into the <code>&lt;head&gt;</code> of any website or static app you want to measure.</p>
+        <pre>&lt;script defer src="https://stats.yourdomain.com/webbytics.php?js=1" data-site="my-blog"&gt;&lt;/script&gt;</pre>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap">
+  <span><strong>WEBBYTICS</strong> — Self-Hosted Minimalist Analytics · Apache 2.0 License</span>
+  <span><a href="webbytics.php" download>Download webbytics.php</a></span>
+</footer>
+
+<script>
+const datasets = {
+  '7d': {
+    pv: '14,820', uv: '9,310', avg: '1.59',
+    pts: [
+      {d:'12-05',pv:1640,uv:1020},{d:'12-06',pv:1890,uv:1190},{d:'12-07',pv:2410,uv:1520},
+      {d:'12-08',pv:2150,uv:1340},{d:'12-09',pv:1980,uv:1280},{d:'12-10',pv:2540,uv:1590},
+      {d:'12-11',pv:2210,uv:1370}
+    ]
+  },
+  '30d': {
+    pv: '58,410', uv: '34,920', avg: '1.67',
+    pts: Array.from({length: 14}, (_, i) => ({
+      d: 'Day ' + (i * 2 + 1),
+      pv: 1500 + Math.round(Math.sin(i * 0.7) * 600 + i * 95),
+      uv: 950 + Math.round(Math.sin(i * 0.7) * 350 + i * 55)
+    }))
+  }
+};
+
+function setDemoRange(key) {
+  document.getElementById('btn7d').classList.toggle('active', key === '7d');
+  document.getElementById('btn30d').classList.toggle('active', key === '30d');
+  const ds = datasets[key];
+  document.getElementById('d-pv').textContent = ds.pv;
+  document.getElementById('d-uv').textContent = ds.uv;
+  document.getElementById('d-avg').textContent = ds.avg;
+  renderDemoChart(ds.pts);
+}
+
+function renderDemoChart(pts) {
+  const svg = document.getElementById('demoChart');
+  const tip = document.getElementById('demoTip');
+  const W = 1000, H = 190, padT = 14, padB = 24, padL = 10, padR = 10;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxV = Math.max(...pts.map(p => p.pv));
+  const stepX = plotW / (pts.length - 1);
+
+  let html = '';
+  for (let i = 0; i <= 3; i++) {
+    const y = padT + (plotH / 3) * i;
+    html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#DFDDD6" stroke-width="1" />`;
+  }
+
+  const p1 = [], p2 = [];
+  pts.forEach((p, i) => {
+    const x = padL + i * stepX;
+    p1.push(`${x},${padT + plotH - (p.pv / maxV) * plotH}`);
+    p2.push(`${x},${padT + plotH - (p.uv / maxV) * plotH}`);
+  });
+  html += `<polyline fill="none" stroke="#111111" stroke-width="2" points="${p1.join(' ')}" />`;
+  html += `<polyline fill="none" stroke="#E1251B" stroke-width="2" points="${p2.join(' ')}" />`;
+
+  pts.forEach((p, i) => {
+    const x = padL + i * stepX;
+    const y1 = padT + plotH - (p.pv / maxV) * plotH;
+    const y2 = padT + plotH - (p.uv / maxV) * plotH;
+    html += `<circle cx="${x}" cy="${y1}" r="3.5" fill="#111111" />`;
+    html += `<circle cx="${x}" cy="${y2}" r="3.5" fill="#E1251B" />`;
+    html += `<rect x="${x - stepX/2}" y="0" width="${stepX}" height="${H}" fill="transparent" data-idx="${i}" />`;
+    if (i === 0 || i === pts.length - 1 || i % 2 === 0) {
+      html += `<text x="${x}" y="${H - 5}" font-family="IBM Plex Mono, monospace" font-size="10" fill="#5F5E59" text-anchor="middle">${p.d}</text>`;
+    }
+  });
+  svg.innerHTML = html;
+
+  svg.onmousemove = e => {
+    const idx = e.target.getAttribute('data-idx');
+    if (idx === null) { tip.style.display = 'none'; return; }
+    const p = pts[idx];
+    tip.textContent = `${p.d} | PV: ${p.pv.toLocaleString()} | UV: ${p.uv.toLocaleString()}`;
+    tip.style.display = 'block';
+    const r = svg.getBoundingClientRect();
+    tip.style.left = Math.min(r.width - 190, Math.max(0, e.clientX - r.left + 12)) + 'px';
+    tip.style.top = Math.max(0, e.clientY - r.top - 30) + 'px';
+  };
+  svg.onmouseleave = () => tip.style.display = 'none';
+}
+
+setDemoRange('7d');
+</script>
+</body>
+</html>

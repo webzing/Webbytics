@@ -1,0 +1,12 @@
+# SQLite databases & journals (never commit live visitor databases)
+*.sqlite
+*.sqlite3
+*.db
+*-wal
+*-shm
+*-journal
+
+# Local environment / OS files
+.DS_Store
+Thumbs.db
+.env
