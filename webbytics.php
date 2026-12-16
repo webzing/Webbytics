@@ -329,7 +329,7 @@ if (isset($_GET['js'])) {
 
     // The endpoint comes from the script's own URL, so it always matches how the page loaded it
     echo <<<'JS'
-!function(){var d=document,w=window,l=w.location,s=d.currentScript;if(!s)return;var e=s.src.split("?")[0]+"?t=1",site=s.getAttribute("data-site")||l.hostname,loc=s.getAttribute("data-local");if(!loc&&/^(localhost|127\.0\.0\.1)$/.test(l.hostname))return;var last="";function send(){var p=l.pathname+l.search;if(p===last)return;last=p;var payload=JSON.stringify({s:site,p:p,r:d.referrer||""});if(navigator.sendBeacon){navigator.sendBeacon(e,payload)}else{fetch(e,{method:"POST",body:payload,keepalive:!0}).catch(function(){})}}if(w.history&&history.pushState){var push=history.pushState;history.pushState=function(){push.apply(this,arguments);send()};w.addEventListener("popstate",send)}send()}();
+!function(){var d=document,w=window,l=w.location,s=d.currentScript;if(!s)return;var e=s.src.split("?")[0]+"?t=1",site=s.getAttribute("data-site")||l.hostname,loc=s.getAttribute("data-local");if(!loc&&/^(localhost|127\.0\.0\.1)$/.test(l.hostname))return;var last="",ref=d.referrer||"";try{if(new URL(ref).hostname===l.hostname)ref=""}catch(x){}function send(){var p=l.pathname+l.search;if(p===last)return;last=p;var payload=JSON.stringify({s:site,p:p,r:ref});ref="";if(navigator.sendBeacon){navigator.sendBeacon(e,payload)}else{fetch(e,{method:"POST",body:payload,keepalive:!0}).catch(function(){})}}if(w.history&&history.pushState){var push=history.pushState;history.pushState=function(){push.apply(this,arguments);send()};w.addEventListener("popstate",send)}send()}();
 JS;
     exit;
 }
@@ -367,9 +367,9 @@ if (isset($_GET['t'])) {
 if (isset($_GET['p'])) {
     $site = (string) ($_GET['s'] ?? '');
     $path = (string) ($_GET['u'] ?? '/');
-    $ref  = (string) ($_SERVER['HTTP_REFERER'] ?? '');
     if ($site !== '') {
-        record_hit($site, $path, $ref);
+        // The Referer header here is the page embedding the pixel, not where the visitor came from
+        record_hit($site, $path, '');
     }
     header('Content-Type: image/gif');
     header('Cache-Control: no-store, no-cache, must-revalidate');
