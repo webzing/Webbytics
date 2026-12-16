@@ -4,7 +4,7 @@
  * Single-file, cookie-free, privacy-first web analytics in PHP 8.1+ & SQLite.
  *
  * @license Apache-2.0
- * @version 1.0.0
+ * @version 1.0.1
  */
 
 declare(strict_types=1);
@@ -914,7 +914,7 @@ function h(string $str): string {
   </section>
 
   <footer>
-    <span>Webbytics v1.0 · SQLite DB: <?= $dbSizeKb ?> KB · Retention: <?= RETENTION_DAYS ?> days (<?= h(TIMEZONE) ?>)</span>
+    <span>Webbytics v1.0.1 · SQLite DB: <?= $dbSizeKb ?> KB · Retention: <?= RETENTION_DAYS ?> days (<?= h(TIMEZONE) ?>)</span>
     <form method="post" style="display:inline">
       <input type="hidden" name="action" value="cleanup">
       <input type="hidden" name="csrf" value="<?= h($_SESSION['csrf']) ?>">
