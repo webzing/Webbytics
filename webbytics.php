@@ -223,6 +223,9 @@ function get_daily_salt(PDO $db, string $day): string {
     $ins  = $db->prepare('INSERT OR IGNORE INTO daily_salts (day, salt) VALUES (?, ?)');
     $ins->execute([$day, $salt]);
 
+    // First hit of a new day: older salts are no longer needed, so drop them right away
+    $db->prepare('DELETE FROM daily_salts WHERE day < ?')->execute([$day]);
+
     $stmt->execute([$day]);
     return (string) ($stmt->fetch()['salt'] ?? $salt);
 }
