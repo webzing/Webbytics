@@ -182,13 +182,14 @@ function clean_path(string $rawPath): string {
     }
 
     if (!empty($parts['query'])) {
-        parse_str($parts['query'], $query);
-        $strip = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_term', 'utm_content', 'fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref'];
-        foreach ($strip as $key) {
-            unset($query[$key]);
-        }
+        $strip = ['fbclid', 'gclid', 'mc_cid', 'mc_eid', 'ref'];
+        // Filter the raw pairs: parse_str() would rename keys such as "a.b" to "a_b"
+        $query = array_filter(explode('&', $parts['query']), function (string $pair) use ($strip): bool {
+            $key = strtolower(urldecode(explode('=', $pair, 2)[0]));
+            return $key !== '' && !str_starts_with($key, 'utm_') && !in_array($key, $strip, true);
+        });
         if (!empty($query)) {
-            $path .= '?' . http_build_query($query);
+            $path .= '?' . implode('&', $query);
         }
     }
 
