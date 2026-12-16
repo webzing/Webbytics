@@ -15,10 +15,10 @@ declare(strict_types=1);
 
 // 1. Admin password hash. Default password is "webbytics".
 //    Generate your own in terminal: php -r "echo password_hash('your-strong-password', PASSWORD_DEFAULT);"
-const ADMIN_PASSWORD_HASH = '$2y$10$Y9qJ7K4xV8mN2pL5wR1tHOuGz6F3sD0aB8cE4iJ2kM6nP9qR1sT3u'; // Default: "webbytics" 
+const ADMIN_PASSWORD_HASH = '$2y$10$7F/VfTHHmrfnO9biJQiwx.o4UWlvjBAJlzepboFfHpz5aRhB7JOf.'; // Default: "webbytics"
 
 function is_default_password(): bool {
-    return ADMIN_PASSWORD_HASH === '$2y$10$Y9qJ7K4xV8mN2pL5wR1tHOuGz6F3sD0aB8cE4iJ2kM6nP9qR1sT3u';
+    return password_verify('webbytics', ADMIN_PASSWORD_HASH);
 }
 
 // 2. SQLite database path.
@@ -407,11 +407,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['password'])) {
     $token = (string) ($_POST['csrf'] ?? '');
     if (hash_equals($_SESSION['csrf'], $token)) {
         $pw = (string) $_POST['password'];
-        $valid = is_default_password()
-            ? hash_equals('webbytics', $pw)
-            : password_verify($pw, ADMIN_PASSWORD_HASH);
-
-        if ($valid) {
+        if (password_verify($pw, ADMIN_PASSWORD_HASH)) {
             session_regenerate_id(true);
             $_SESSION['webbytics_auth'] = true;
             header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
