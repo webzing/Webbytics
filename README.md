@@ -35,6 +35,12 @@ Webbytics is a lightweight, privacy-first alternative to Google Analytics. No Co
    <script defer src="https://stats.yourdomain.com/webbytics.php?js=1" data-site="my-blog"></script>
    ```
 
+## Updating
+
+1. Download the new `webbytics.php` from the [latest release](https://github.com/webzing/Webbytics/releases/latest).
+2. Copy your settings from the top of your old file into the new one, including `ADMIN_PASSWORD_HASH` and `DB_PATH`. If you never changed the default password, set your own hash now instead of copying the old one.
+3. Replace the file on your server. Your data is in the separate SQLite file, so it isn't affected.
+
 ## Security Recommendation
 
 By default, `DB_PATH` creates `webbytics_data.sqlite` in the same directory as `webbytics.php`. For production, point `DB_PATH` **outside your public web root**:
@@ -46,7 +52,7 @@ const DB_PATH = __DIR__ . '/../data/webbytics.sqlite';
 If you must keep it inside a web-accessible directory on Apache, add a `.htaccess` rule to block direct downloads:
 
 ```apache
-<FilesMatch "\.(sqlite|sqlite3|db|wal|shm)$">
+<FilesMatch "\.(sqlite3?|db)(-wal|-shm|-journal)?$">
     Require all denied
 </FilesMatch>
 ```
