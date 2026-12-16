@@ -115,6 +115,15 @@ function get_client_ip(): string {
     return '0.0.0.0';
 }
 
+function is_https(): bool {
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        return true;
+    }
+    // Behind a TLS-terminating proxy (Cloudflare, nginx, ...) PHP itself only sees HTTP
+    $proto = explode(',', $_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')[0];
+    return strtolower(trim($proto)) === 'https';
+}
+
 function is_bot(string $ua): bool {
     if ($ua === '' || strlen($ua) < 10) {
         return true;
@@ -318,13 +327,9 @@ if (isset($_GET['js'])) {
     header('Cache-Control: public, max-age=86400');
     header('Access-Control-Allow-Origin: *');
 
-    $scheme   = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-    $host     = $_SERVER['HTTP_HOST'] ?? 'localhost';
-    $selfPath = strtok($_SERVER['REQUEST_URI'] ?? '/webbytics.php', '?');
-    $endpoint = $scheme . '://' . $host . $selfPath . '?t=1';
-
-    echo <<<JS
-!function(){var d=document,w=window,l=w.location,s=d.currentScript,e="{$endpoint}";if(!s)return;var site=s.getAttribute("data-site")||l.hostname,loc=s.getAttribute("data-local");if(!loc&&/^(localhost|127\.0\.0\.1)$/.test(l.hostname))return;var last="";function send(){var p=l.pathname+l.search;if(p===last)return;last=p;var payload=JSON.stringify({s:site,p:p,r:d.referrer||""});if(navigator.sendBeacon){navigator.sendBeacon(e,payload)}else{fetch(e,{method:"POST",body:payload,keepalive:!0}).catch(function(){})}}if(w.history&&history.pushState){var push=history.pushState;history.pushState=function(){push.apply(this,arguments);send()};w.addEventListener("popstate",send)}send()}();
+    // The endpoint comes from the script's own URL, so it always matches how the page loaded it
+    echo <<<'JS'
+!function(){var d=document,w=window,l=w.location,s=d.currentScript;if(!s)return;var e=s.src.split("?")[0]+"?t=1",site=s.getAttribute("data-site")||l.hostname,loc=s.getAttribute("data-local");if(!loc&&/^(localhost|127\.0\.0\.1)$/.test(l.hostname))return;var last="";function send(){var p=l.pathname+l.search;if(p===last)return;last=p;var payload=JSON.stringify({s:site,p:p,r:d.referrer||""});if(navigator.sendBeacon){navigator.sendBeacon(e,payload)}else{fetch(e,{method:"POST",body:payload,keepalive:!0}).catch(function(){})}}if(w.history&&history.pushState){var push=history.pushState;history.pushState=function(){push.apply(this,arguments);send()};w.addEventListener("popstate",send)}send()}();
 JS;
     exit;
 }
@@ -377,11 +382,10 @@ if (isset($_GET['p'])) {
 // SESSION & AUTHENTICATION FOR DASHBOARD
 // ============================================================================
 
-$isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
 session_set_cookie_params([
     'lifetime' => 86400 * 7,
     'path'     => '/',
-    'secure'   => $isHttps,
+    'secure'   => is_https(),
     'httponly' => true,
     'samesite' => 'Lax',
 ]);
@@ -619,7 +623,7 @@ $topBrowsers  = top_dimension($db, 'browser', $where, $params, 6);
 $topCountries = top_dimension($db, 'country', $where, $params, 8, true);
 
 // Current script URL for snippet generator
-$scheme   = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
+$scheme   = is_https() ? 'https' : 'http';
 $host     = $_SERVER['HTTP_HOST'] ?? 'yourdomain.com';
 $selfPath = strtok($_SERVER['REQUEST_URI'] ?? '/webbytics.php', '?');
 $jsUrl    = $scheme . '://' . $host . $selfPath . '?js=1';
